@@ -97,7 +97,7 @@ Acuity-AI/
 Clone the repository
 
 ```bash
-git clone https://github.com/yourusername/Acuity-AI.git
+git clone https://github.com/AnuSree2468/Acuity-AI.git
 ```
 
 Open the project folder.
