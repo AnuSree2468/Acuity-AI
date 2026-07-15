@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acuity AI — Intelligent Interview Architect</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- Toast Notification System -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header>
+      <div class="logo-section">
+        <h1><i class="fa-solid fa-brain-circuit"></i> Acuity AI</h1>
+        <p>Intelligent Interview Question Recommendation Engine</p>
+      </div>
+      <div class="header-actions">
+        <!-- API Connection Status Badge -->
+        <div id="apiKeyBadge" class="api-key-indicator missing" onclick="app.openApiKeyModal()">
+          <i class="fa-solid fa-circle-dot"></i> <span>Local Sandbox Active</span>
+        </div>
+        <!-- Theme Toggle -->
+        <button class="btn btn-secondary btn-icon" id="themeToggleBtn" title="Toggle Light/Dark Theme">
+          <i class="fa-solid fa-sun"></i>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      
+      <!-- PHASE 1: INPUT PANELS -->
+      <section id="inputPhase" class="panel">
+        <div class="inputs-grid">
+          
+          <!-- Resume Input Container -->
+          <div class="input-container">
+            <div class="input-header">
+              <label for="resumeText"><i class="fa-solid fa-file-invoice"></i> Candidate Resume</label>
+              <div class="preset-container">
+                <span style="font-size: 0.8rem; color: var(--text-secondary); align-self: center;">Presets:</span>
+                <button type="button" class="preset-btn" onclick="app.loadPreset('backend')">Backend</button>
+                <button type="button" class="preset-btn" onclick="app.loadPreset('frontend')">Frontend</button>
+                <button type="button" class="preset-btn" onclick="app.loadPreset('devops')">DevOps</button>
+              </div>
+            </div>
+            <div class="textarea-wrapper">
+              <textarea id="resumeText" placeholder="Paste the candidate's resume text here... or click one of the presets above to fill immediately."></textarea>
+            </div>
+          </div>
+
+          <!-- Job Description Input Container -->
+          <div class="input-container">
+            <div class="input-header">
+              <label for="jdText"><i class="fa-solid fa-briefcase"></i> Job Description</label>
+            </div>
+            <div class="textarea-wrapper">
+              <textarea id="jdText" placeholder="Paste the target Job Description (requirements, tech stack, experience) here..."></textarea>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Controls panel -->
+        <div class="control-panel">
+          <div class="focus-select">
+            <label for="focusArea"><i class="fa-solid fa-sliders"></i> Analysis Focus:</label>
+            <select id="focusArea">
+              <option value="all">Balanced Analysis (Recommended)</option>
+              <option value="technical">Core Technical Skills</option>
+              <option value="gaps">Identify Missing Skill Gaps</option>
+              <option value="problem-solving">Practical Scenario &amp; System Design</option>
+              <option value="experience">Validate Project Experience</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="generateBtn" onclick="app.startAnalysis()">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Interview Plan
+          </button>
+        </div>
+      </section>
+
+      <!-- PHASE 2: SKELETON PROCESSING VIEW -->
+      <section id="loadingPhase" class="panel loading-screen">
+        <div class="loader-animation">
+          <div class="loader-ring"></div>
+          <div class="loader-ring"></div>
+          <div class="loader-ring"></div>
+        </div>
+        <h2 style="margin-bottom: 1rem; font-family: var(--font-title);">Architecting Interview Plan...</h2>
+        <div class="processing-steps">
+          <div class="step-item" id="step1">
+            <div class="step-bullet"></div>
+            <span>Parsing Resume profiles &amp; extracting roles...</span>
+          </div>
+          <div class="step-item" id="step2">
+            <div class="step-bullet"></div>
+            <span>Synthesizing Job Description requirements...</span>
+          </div>
+          <div class="step-item" id="step3">
+            <div class="step-bullet"></div>
+            <span>Evaluating matching benchmarks &amp; identifying gaps...</span>
+          </div>
+          <div class="step-item" id="step4">
+            <div class="step-bullet"></div>
+            <span>Formulating structured interview rubrics...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHASE 3: REPORT & QUESTIONS DASHBOARD -->
+      <div id="dashboardPhase" class="dashboard-layout">
+        
+        <!-- Left Sidebar: Analysis Summary -->
+        <aside class="sidebar-summary">
+          
+          <!-- Alignment Score Card -->
+          <div class="panel alignment-score-container">
+            <div class="radial-progress" id="alignmentScoreCircle">
+              <span class="radial-progress-val" id="alignmentScoreVal">0%</span>
+            </div>
+            <h3 style="font-size: 1.15rem; font-family: var(--font-title);">Role Alignment Score</h3>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+              Calculated matching score between JD and Resume.
+            </p>
+          </div>
+
+          <!-- Strengths Card -->
+          <div class="panel summary-list-card strengths">
+            <h3><i class="fa-solid fa-circle-check"></i> Candidate Strengths</h3>
+            <ul class="summary-ul" id="strengthsList">
+              <!-- Dynamically populated -->
+            </ul>
+          </div>
+
+          <!-- Gaps Card -->
+          <div class="panel summary-list-card gaps">
+            <h3><i class="fa-solid fa-triangle-exclamation"></i> Skills to Validate</h3>
+            <ul class="summary-ul" id="gapsList">
+              <!-- Dynamically populated -->
+            </ul>
+          </div>
+
+        </aside>
+
+        <!-- Main Workspace: Filter & Cards -->
+        <section class="main-content">
+          
+          <!-- Filter Tabs Bar -->
+          <div class="panel filter-bar">
+            <div class="filter-tabs" id="filterTabs">
+              <button class="filter-tab active" data-filter="all">All Questions (<span id="count-all">0</span>)</button>
+              <button class="filter-tab" data-filter="approved">Approved (<span id="count-approved">0</span>)</button>
+              <button class="filter-tab" data-filter="rejected">Archived (<span id="count-rejected">0</span>)</button>
+              <button class="filter-tab" data-filter="gap">Gaps/Weaknesses</button>
+              <button class="filter-tab" data-filter="problem-solving">System Design</button>
+              <button class="filter-tab" data-filter="technical">Core Technical</button>
+            </div>
+            <button class="btn btn-secondary btn-card" onclick="app.openEditModal(null)" style="font-size: 0.85rem;">
+              <i class="fa-solid fa-plus"></i> Add Question
+            </button>
+          </div>
+
+          <!-- Question Cards Container -->
+          <div class="questions-list" id="questionsContainer">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Quick Add bottom card -->
+          <div class="quick-add-panel" onclick="app.openEditModal(null)">
+            <i class="fa-solid fa-circle-plus" style="font-size: 1.5rem;"></i>
+            <span>Create and append a custom interview question...</span>
+          </div>
+
+        </section>
+
+      </div>
+
+    </main>
+
+    <!-- Floating Actions Panel (Only visible on dashboard) -->
+    <div id="exportFloatingPanel" class="export-panel" style="display: none;">
+      <button class="btn btn-secondary export-btn" onclick="app.showInputPhase()">
+        <i class="fa-solid fa-arrow-left"></i> Edit Inputs
+      </button>
+      <button class="btn btn-secondary export-btn" onclick="app.exportMarkdown()">
+        <i class="fa-solid fa-code"></i> Export Markdown
+      </button>
+      <button class="btn btn-primary export-btn" onclick="app.printPdf()">
+        <i class="fa-solid fa-file-pdf"></i> Export PDF / Print
+      </button>
+    </div>
+
+    <!-- API Config Modal -->
+    <div id="apiKeyModal" class="modal-overlay" onclick="app.closeApiKeyModal(event)">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-gears"></i> Gemini API Settings</h3>
+          <button class="close-btn" onclick="app.closeApiKeyModal()">&times;</button>
+        </div>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+          To enable live AI analysis, paste your Google Gemini API key below. The key is saved directly in your browser's local storage and is never sent to any third-party server.
+        </p>
+        <div class="form-group">
+          <label for="apiKeyInput">Gemini API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy...">
+          <small style="color: var(--text-muted); margin-top: 0.25rem;">
+            Don't have a key? Get a free one at <a href="https://aistudio.google.com/" target="_blank" style="color: var(--accent-primary);">Google AI Studio</a>.
+            If left blank, a high-quality simulation will run locally.
+          </small>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button class="btn btn-secondary" onclick="app.closeApiKeyModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="app.saveApiKey()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add/Edit Question Modal -->
+    <div id="editQuestionModal" class="modal-overlay" onclick="app.closeEditModal(event)">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3 id="modalTitle"><i class="fa-solid fa-pen-to-square"></i> Edit Question</h3>
+          <button class="close-btn" onclick="app.closeEditModal()">&times;</button>
+        </div>
+        
+        <input type="hidden" id="edit-q-id">
+
+        <div class="form-group">
+          <label for="edit-q-text">Question Text</label>
+          <textarea id="edit-q-text" style="height: 100px;" placeholder="What is the question?"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-q-difficulty">Difficulty</label>
+            <select id="edit-q-difficulty">
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-q-type">Evaluation Focus</label>
+            <select id="edit-q-type">
+              <option value="technical">Core Technical Skill</option>
+              <option value="experience">Project Experience</option>
+              <option value="gap">Missing Skill Gaps</option>
+              <option value="problem-solving">System Design / Problem Solving</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-q-points">Expected Answer Points (One per line)</label>
+          <textarea id="edit-q-points" style="height: 120px;" placeholder="Point 1&#10;Point 2&#10;Point 3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-q-reason">Selection Reason</label>
+          <input type="text" id="edit-q-reason" placeholder="Why was this question selected?">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button class="btn btn-secondary" onclick="app.closeEditModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="app.saveQuestion()">Save Question</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- App logic files loaded sequentially to avoid local file CORS issues -->
+  <script src="js/templates.js"></script>
+  <script src="js/gemini.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
